@@ -3,6 +3,84 @@
    ========================================================================== */
 
 window.VAPE_PRODUCTS = [
+    {
+        id: "liq_samoubiitsa_v2_danger",
+        name: "Самоубийца V2 Danger",
+        brand: "Самоубийца",
+        category: "Жидкости",
+        price: 650,
+        image: "product-shot/liquid.svg",
+        illustration: true,
+        description: "Прайс от 7 декабря. Наличие уточняется.",
+        flavors: ["Арбузно-дынный фреш", "Ананас малина банан", "Виноград смородина", "Вишня виноград", "Груша мята", "Дыня апельсин клубника", "Зелёный скитлс", "Земляника виноград", "Земляника малина", "Земляничный спрайт", "Кислое яблоко с ежевикой", "Классический энергетик", "Кола лесные ягоды", "Малина виноград", "Малиново-яблочный мохито", "Мармеладный энергетик", "Мультифрукт", "Энергетик гранат", "Энергетик персик", "Ягодная жвачка", "Яблоко клубника"],
+        tags: [],
+        inStock: false
+    },
+    {
+        id: "pod_xros_5_mini_cool",
+        name: "XROS 5 Mini Cool Edition",
+        brand: "Vaporesso",
+        category: "Под-системы",
+        price: 3000,
+        image: "product-shot/pod.svg",
+        illustration: true,
+        description: "Прайс от 7 декабря. Наличие уточняется.",
+        flavors: ["Cool Black", "Cool Pink"],
+        tags: [],
+        inStock: false
+    },
+    {
+        id: "pod_xros_6_mini_new",
+        name: "XROS 6 Mini New Color",
+        brand: "Vaporesso",
+        category: "Под-системы",
+        price: 3500,
+        image: "product-shot/pod.svg",
+        illustration: true,
+        description: "Прайс от 7 декабря. Наличие уточняется.",
+        flavors: ["Leather Pink", "Leather Brown", "Black Denim"],
+        tags: [],
+        inStock: false
+    },
+    {
+        id: "dis_pafos_20000",
+        name: "PAFOS 20 000",
+        brand: "PAFOS",
+        category: "Одноразки",
+        price: 2600,
+        image: "product-shot/bar.svg",
+        illustration: true,
+        description: "Прайс от 7 декабря. Наличие уточняется.",
+        flavors: ["Яблочный леденец", "Лимончелло", "Клубника арбуз", "Киви лимон", "Кактус лимон", "Грейпфрут", "Голубика облепиха клюква"],
+        tags: [],
+        inStock: false
+    },
+    {
+        id: "dis_lost_mary_os25000",
+        name: "Lost Mary OS 25 000",
+        brand: "Lost Mary",
+        category: "Одноразки",
+        price: 1900,
+        image: "product-shot/bar.svg",
+        illustration: true,
+        description: "Прайс от 7 декабря. Наличие уточняется.",
+        flavors: ["Гранатовый сок", "Кислая ежевика лёд", "Клубника арбуз", "Лимон лайм"],
+        tags: [],
+        inStock: false
+    },
+    {
+        id: "dis_vozol_vista_20000",
+        name: "VOZOL Vista 20 000",
+        brand: "VOZOL",
+        category: "Одноразки",
+        price: 1700,
+        image: "product-shot/bar.svg",
+        illustration: true,
+        description: "Прайс от 7 декабря. Наличие уточняется.",
+        flavors: ["Вишнёвая кола", "Лимон лайм", "Арбузная жевательная резинка", "Клубника манго"],
+        tags: [],
+        inStock: false
+    },
     // ================= POD-СИСТЕМЫ =================
     {
         id: "pod_aegis_hero_5",
@@ -201,22 +279,6 @@ window.VAPE_PRODUCTS = [
     },
 
     // ================= ОДНОРАЗКИ =================
-    {
-        id: "dis_pafos_20000",
-        image: "product-shot/bar.svg",
-        illustration: true,
-        name: "PAFOS 20000",
-        brand: "PAFOS",
-        category: "Одноразки",
-        price: 2500,
-        oldPrice: 2700,
-        description: "🔒 ЭКСКЛЮЗИВ — только у нас в Магадане! 20000 затяжек, крепкая соль 80 мг (8%). Плотный навал, стойкий вкус и долгая автономность. В офиц. вейп-шопах продавались по 2700 ₽ и уже сняты с продажи — успей забрать.",
-        flavors: ["Кактус Лимон [4 шт]", "Двойное Яблоко [4 шт]"],
-        tags: ["🔒 ЭКСКЛЮЗИВ", "🔥 8 шт.", "💥 80MG"],
-        isNew: true,
-        viewers: 19,
-        inStock: true
-    },
     {
         id: "dis_lost_mary_30000",
         image: "product-shot/bar.svg",
