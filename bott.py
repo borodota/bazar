@@ -460,7 +460,7 @@ def get_main_keyboard():
             [KeyboardButton(text="🛍️ Открыть Магазин", web_app=types.WebAppInfo(url=web_app_url))],
             [KeyboardButton(text="📦 Заказы"), KeyboardButton(text="💎 Мои баллы")],
             [KeyboardButton(text="🛡️ VPN"), KeyboardButton(text="🎁 Пригласить друга")],
-            [KeyboardButton(text="❓ FAQ"), KeyboardButton(text="📞 Контакты")]
+            [KeyboardButton(text="📋 Прайс"), KeyboardButton(text="❓ FAQ"), KeyboardButton(text="📞 Контакты")]
         ],
         resize_keyboard=True,
         input_field_placeholder="Выберите раздел или задайте вопрос"
@@ -1217,10 +1217,24 @@ async def cmd_start(message: types.Message):
         )
 
 
+@dp.message(Command("price"))
+@dp.message(F.text == "📋 Прайс")
+async def cmd_price(message: types.Message):
+    await message.answer(
+        "<b>Прайс · 7 декабря</b>\n\n"
+        "Самоубийца V2 Danger — 650 ₽\n"
+        "XROS 5 Mini Cool Edition — 3 000 ₽\n"
+        "XROS 6 Mini New Color — 3 500 ₽\n"
+        "PAFOS 20 000 — 2 600 ₽\n"
+        "Lost Mary OS 25 000 — 1 900 ₽\n"
+        "VOZOL Vista 20 000 — 1 700 ₽"
+    )
+
+
 @dp.message(Command("menu", "help"))
 async def cmd_menu(message: types.Message):
     await message.answer(
-        "<b>Ваш VAPEBAZAR</b>\n\nБонусы, подписки и полезные ответы. Выберите раздел:",
+        "<b>Ваш VAPEBAZAR</b>\n\nЦены — /price. Бонусы, подписки и полезные ответы ниже.",
         reply_markup=get_features_menu()
     )
 
