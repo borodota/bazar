@@ -215,8 +215,8 @@ window.VAPE_PRODUCTS = [
     "image": "product-shot/liquid.svg",
     "illustration": true,
     "price": 450,
-    "stock": 3,
-    "inStock": true,
+    "stock": 0,
+    "inStock": false,
     "flavors": [],
     "tags": []
   },
