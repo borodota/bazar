@@ -4,6 +4,7 @@ import logging
 import re
 import secrets
 from html import escape, unescape
+from pathlib import Path
 from order_utils import (
     order_total, vpn_selection, parse_vpn_start, can_change_status,
     vpn_expiry_iso, was_vpn_order_processed,
@@ -1220,15 +1221,39 @@ async def cmd_start(message: types.Message):
 @dp.message(Command("price"))
 @dp.message(F.text == "📋 Прайс")
 async def cmd_price(message: types.Message):
-    await message.answer(
-        "<b>Прайс · 7 декабря</b>\n\n"
-        "Самоубийца V2 Danger — 650 ₽\n"
-        "XROS 5 Mini Cool Edition — 3 000 ₽\n"
-        "XROS 6 Mini New Color — 3 500 ₽\n"
-        "PAFOS 20 000 — 2 600 ₽\n"
-        "Lost Mary OS 25 000 — 1 900 ₽\n"
-        "VOZOL Vista 20 000 — 1 700 ₽"
-    )
+    catalog = Path(__file__).with_name("products.js").read_text(encoding="utf-8")
+    products, _ = json.JSONDecoder().raw_decode(catalog.split("window.VAPE_PRODUCTS = ", 1)[1])
+    sections = {}
+    for product in products:
+        group = product["category"]
+        count = product.get("stock")
+        price = product.get("price")
+        label = product.get("priceLabel") or (f"{price:,} ₽".replace(",", " ") if price else "цену уточняйте")
+        if product.get("preOrder"):
+            group = "Под заказ · " + group
+            status = ""
+        elif product.get("availabilityPending"):
+            group, status = "Наличие уточняется", ""
+        elif not count:
+            group, status = "Закончились", ""
+        else:
+            status = f" · {count} шт."
+        line = f"• {escape(product['name'])} — {escape(label)}{status}"
+        if product["id"] == "battery_18650":
+            line += " (версию уточняйте)"
+        if count and product["flavors"]:
+            line += " · " + ", ".join(escape(v) for v in product["flavors"])
+        sections.setdefault(group, []).append(line)
+
+    text = "<b>VAPEBAZAR · Магадан</b>\nЦены за штуку. Остатки по списку от 7 декабря."
+    for title, lines in sections.items():
+        section = f"\n\n<b>{escape(title)}</b>\n" + "\n".join(lines)
+        if len(text) + len(section) > 3700:
+            await message.answer(text)
+            text = ""
+        text += section
+    await message.answer(text.strip() + "\n\nСамовывоз и доставка по городу — по договорённости. Вопросы — @BORO_DOTA.")
+
 
 
 @dp.message(Command("menu", "help"))
