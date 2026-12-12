@@ -181,6 +181,33 @@ function haptic(type) {
     } catch (e) {}
 }
 
+function catalogPrice(p) {
+    return p.priceLabel || (p.price > 0 ? fmt(p.price) + " ₽" : "Цену уточняйте");
+}
+
+function catalogStock(p) {
+    if (p.preOrder) return "Под заказ";
+    if (p.availabilityPending) return "Наличие уточняется";
+    if (p.inStock === false) return "Нет в наличии";
+    return Number.isInteger(p.stock) ? "В наличии · " + p.stock + " шт." : "В наличии";
+}
+
+function fitsCatalogStock(p, flavor, extra) {
+    if (!p || p.inStock === false || !(p.price > 0)) return false;
+    if (p.stock == null) return true;
+    if (window.getCartQty(p.id) + extra > p.stock) return false;
+    if (!p.variantStock) return true;
+    const count = window.cart.filter(i => i.id === p.id && i.flavor === flavor)
+        .reduce((sum, i) => sum + i.quantity, 0);
+    return count + extra <= p.variantStock[flavor];
+}
+
+function canAddCatalogItem(p, flavor) {
+    if (fitsCatalogStock(p, flavor, 1)) return true;
+    window.showToast("Проверьте цену и доступное количество в карточке");
+    return false;
+}
+
 function fmt(n) { return n.toLocaleString("ru-RU"); }
 
 // ── БОНУСЫ: localStorage как быстрый кэш + зеркало в Telegram CloudStorage ──
@@ -1060,7 +1087,7 @@ window.renderFeatured = function () {
             <div class="fc-img">${fcImg}</div>
             <div class="fc-name">${p.name}</div>
             <div class="fc-footer">
-                <div class="fc-price">${fmt(p.price)} ₽</div>
+                <div class="fc-price">${catalogPrice(p)}</div>
                 <button class="fc-add"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
             </div>`;
         card.onclick = () => { haptic("light"); window.handleCardClick(p.id); };
@@ -1169,7 +1196,7 @@ window.checkWishlistPriceDrops = function () {
     let dropped = 0;
     (window.wishlist || []).forEach(id => {
         const p = window.products.find(x => x.id === id);
-        if (p && snaps[id] != null && p.price < snaps[id]) dropped++;
+        if (p && p.price > 0 && snaps[id] != null && p.price < snaps[id]) dropped++;
     });
     if (dropped > 0) {
         setTimeout(() => window.showToast(`🔻 Цена снизилась на ${dropped} ${window.plural(dropped, "товаре", "товарах", "товарах")} из избранного!`, 4500), 1200);
@@ -1209,7 +1236,7 @@ function _buildProductCard(p, animIdx) {
     const isWished = (window.wishlist || []).includes(p.id);
     const oldPriceHtml = p.oldPrice > p.price ? `<span class="product-old-price">${fmt(p.oldPrice)} ₽</span>` : "";
     let tags = "";
-    if (out) tags += '<span class="tag tag-out">Нет в наличии</span>';
+    if (out || Number.isInteger(p.stock)) tags += `<span class="tag ${out ? "tag-out" : ""}">${catalogStock(p)}</span>`;
     if (p.preOrder) tags += '<span class="tag tag-preorder">Под заказ</span>';
     if (!out && (p.isNew || (p.tags && p.tags.some(t => t.includes("NEW"))))) tags += '<span class="tag tag-new">Новинка</span>';
     if (p.oldPrice > p.price) tags += '<span class="tag tag-sale">Скидка</span>';
@@ -1226,7 +1253,7 @@ function _buildProductCard(p, animIdx) {
             <div class="product-brand">${escHtml(p.brand || "")}</div>
             ${tags ? `<div class="product-tags">${tags}</div>` : ""}
             <div class="product-footer">
-                <div class="product-price-wrap">${oldPriceHtml}<div class="product-price">${fmt(p.price)} ₽</div></div>
+                <div class="product-price-wrap">${oldPriceHtml}<div class="product-price">${catalogPrice(p)}</div></div>
                 <div class="card-action" id="action-${p.id}"></div>
             </div>
         </div>`;
@@ -1309,6 +1336,11 @@ window.renderCardAction = function (p) {
     const qty = window.getCartQty(p.id);
     const hasFlavors = p.flavors && p.flavors.length > 0;
 
+    if (p.availabilityPending || (p.inStock !== false && !p.price)) {
+        wrap.innerHTML = '<button class="card-notify">Уточнить</button>';
+        wrap.querySelector("button").onclick = e => { e.stopPropagation(); window.openSupport(); };
+        return;
+    }
     if (p.inStock === false) {
         wrap.innerHTML = '<button class="card-notify">Уведомить</button>';
         wrap.querySelector("button").onclick = e => { e.stopPropagation(); window.handleCardClick(p.id); };
@@ -1345,7 +1377,7 @@ window.renderCardAction = function (p) {
 // Быстрое добавление без вкусов
 window.quickAdd = function (productId) {
     const p = window.products.find(p => p.id === productId);
-    if (!p) return;
+    if (!canAddCatalogItem(p, "Стандарт")) return;
     const existing = window.cart.find(i => i.id === productId && i.flavor === "Стандарт");
     if (existing) existing.quantity += 1;
     else window.cart.push({ id: p.id, name: p.name, price: p.price, flavor: "Стандарт", quantity: 1 });
@@ -1359,6 +1391,7 @@ window.quickAdd = function (productId) {
 window.quickChange = function (productId, delta) {
     const item = window.cart.find(i => i.id === productId && i.flavor === "Стандарт");
     if (!item) return;
+    if (delta > 0 && !canAddCatalogItem(window.products.find(p => p.id === productId), item.flavor)) return;
     item.quantity += delta;
     if (item.quantity <= 0) {
         window.cart = window.cart.filter(i => !(i.id === productId && i.flavor === "Стандарт"));
@@ -1397,7 +1430,7 @@ window.openVapePopup = function (product) {
     if (artworkNote) artworkNote.hidden = !!product.image && !product.illustration;
     const availability = document.getElementById("popupAvailability");
     if (availability) {
-        availability.textContent = product.inStock === false ? "Нет в наличии" : product.preOrder ? "Под заказ" : "В наличии";
+        availability.textContent = catalogStock(product);
         availability.classList.toggle("unavailable", product.inStock === false || !!product.preOrder);
     }
     const addButton = document.getElementById("popupAddButton");
@@ -1418,7 +1451,7 @@ window.openVapePopup = function (product) {
     const popupImgWrap = document.getElementById("popupImgWrapper");
     if (popupImgWrap) popupImgWrap.dataset.catTheme = _catTheme(product.category);
     document.getElementById("popupDesc").innerText = product.description || "Подробности уточнит менеджер.";
-    document.getElementById("popupFooterPrice").innerText = `${fmt(product.price)} ₽`;
+    document.getElementById("popupFooterPrice").innerText = `${catalogPrice(product)}`;
     const fc = document.getElementById("popupFlavors");
     const fb = document.getElementById("popupFlavorsBlock");
     fc.innerHTML = "";
@@ -1430,7 +1463,7 @@ window.openVapePopup = function (product) {
             btn.type = "button";
             btn.setAttribute("aria-pressed", "false");
             const name = typeof flavor === "object" ? flavor.name : flavor;
-            btn.innerText = name;
+            btn.innerText = product.variantStock ? name + " · " + product.variantStock[name] + " шт." : name;
             btn.onclick = () => { haptic("select"); window.selectVapeFlavor(name, btn); };
             fc.appendChild(btn);
         });
@@ -1450,11 +1483,11 @@ window.openVapePopup = function (product) {
         btn.onclick = function () {
             haptic("light");
             if (navigator.share) {
-                navigator.share({ title: p.name, text: p.name + " — " + p.price + " ₽\nVAPEBAZAR", url: "https://t.me/VapeBazar_bot/shop" }).catch(function () {});
+                navigator.share({ title: p.name, text: p.name + " — " + catalogPrice(p) + "\nVAPEBAZAR", url: "https://t.me/VapeBazar_bot/shop" }).catch(function () {});
             } else if (window.tg && window.tg.switchInlineQuery) {
-                try { window.tg.switchInlineQuery(p.name + " " + p.price + "₽"); } catch (e) {}
+                try { window.tg.switchInlineQuery(p.name + " " + catalogPrice(p)); } catch (e) {}
             } else if (window.tg && window.tg.showPopup) {
-                try { window.tg.showPopup({ message: p.name + "\n" + p.price + " ₽\nVAPEBAZAR — @VapeBazar_bot" }); } catch (e) {}
+                try { window.tg.showPopup({ message: p.name + "\n" + catalogPrice(p) + "\nVAPEBAZAR — @VapeBazar_bot" }); } catch (e) {}
             }
         };
         scrollContent.appendChild(btn);
@@ -1497,6 +1530,7 @@ window.addToCart = function () {
         return;
     }
     const flavor = window.selectedFlavorInPopup || "Стандарт";
+    if (!canAddCatalogItem(p, flavor)) return;
     const existing = window.cart.find(i => i.id === p.id && i.flavor === flavor);
     if (existing) existing.quantity += 1;
     else window.cart.push({ id: p.id, name: p.name, price: p.price, flavor, quantity: 1 });
@@ -1841,6 +1875,8 @@ window.updateLevelUI = function () {
 window.changeQty = function (idx, delta) {
     haptic("light");
     const productId = window.cart[idx].id;
+    const catalogItem = window.products.find(p => p.id === productId);
+    if (delta > 0 && catalogItem && !canAddCatalogItem(catalogItem, window.cart[idx].flavor)) return;
     window.cart[idx].quantity += delta;
     if (window.cart[idx].quantity <= 0) window.cart.splice(idx, 1);
     const p = window.products.find(p => p.id === productId);
@@ -1984,10 +2020,10 @@ window.filterVapeProducts = function () {
         return matchCat && matchQ;
     });
     if (window.currentFilter === "sale")    filtered = filtered.filter(p => p.oldPrice);
-    else if (window.currentFilter === "instock") filtered = filtered.filter(p => p.inStock !== false);
+    else if (window.currentFilter === "instock") filtered = filtered.filter(p => p.inStock !== false && !p.preOrder);
     else if (window.currentFilter === "new") filtered = filtered.filter(p => p.isNew);
-    if (window.currentSort === "price-asc")  filtered = [...filtered].sort((a, b) => a.price - b.price);
-    else if (window.currentSort === "price-desc") filtered = [...filtered].sort((a, b) => b.price - a.price);
+    if (window.currentSort === "price-asc")  filtered = [...filtered].sort((a, b) => (a.price ?? Infinity) - (b.price ?? Infinity));
+    else if (window.currentSort === "price-desc") filtered = [...filtered].sort((a, b) => (b.price ?? -Infinity) - (a.price ?? -Infinity));
     const noMods = window.currentSort === "default" && !window.currentFilter;
     const featured = document.getElementById("featuredSection");
     const showCollections = window.currentCategory === "Все" && !q && noMods && !window._activeBrand;
@@ -2159,7 +2195,7 @@ window.checkoutVapeOrder = function () {
     if (window.refreshCartPrices()) { window.openVapeCart(); window.showToast("Цены обновились. Проверьте итог и оформите заказ ещё раз."); return; }
     const unavailable = window.cart.find(item => {
         const product = window.products.find(p => p.id === item.id) || (window.VAPE_COMBOS || []).find(p => p.id === item.id);
-        return !product || product.inStock === false;
+        return !fitsCatalogStock(product, item.flavor, 0);
     });
     if (unavailable) { window.showToast("Товар больше недоступен: " + unavailable.name + ". Удалите его из корзины.", 5000); return; }
     window.prefillCheckoutForm();
@@ -2460,7 +2496,7 @@ window.renderRelatedProducts = function (productId) {
         card.innerHTML = `
             <div class="rc-img">${imgSrc ? `<img src="${imgSrc}" class="${rp.image ? "" : "category-art"}" alt="${escHtml(rp.name)}" loading="lazy" decoding="async" onerror="this.parentElement.innerText='${letter}'">` : letter}</div>
             <div class="rc-name">${rp.name}</div>
-            <div class="rc-price">${fmt(rp.price)} ₽</div>`;
+            <div class="rc-price">${catalogPrice(rp)}</div>`;
         card.onclick = () => { haptic("light"); window.openVapePopup(rp); };
         list.appendChild(card);
     });
@@ -2472,10 +2508,15 @@ window.updatePopupStockState = function (product) {
     const addRow = document.getElementById("popupAddRow");
     const notifyBtn = document.getElementById("notifyBtn");
     if (!addRow || !notifyBtn) return;
-    const inStock = product.inStock !== false;
+    const inquire = product.availabilityPending || (product.inStock !== false && !product.price);
+    const inStock = product.inStock !== false && !inquire;
     addRow.style.display = inStock ? "flex" : "none";
     notifyBtn.style.display = inStock ? "none" : "block";
-    if (!inStock) {
+    notifyBtn.onclick = inquire ? window.openSupport : window.notifyWhenAvailable;
+    if (inquire) {
+        notifyBtn.textContent = "Уточнить у менеджера";
+        notifyBtn.disabled = false;
+    } else if (!inStock) {
         const notifs = storedList("vapeNotifications");
         if (notifs.includes(product.id)) {
             notifyBtn.innerHTML = "✓ Уведомим вас о наличии";
@@ -2720,7 +2761,7 @@ window.renderWishlistPage = function () {
             var p = window.products.find(function (x) { return x.id === id; });
             if (!p) return;
             // Only add items without flavors directly; flavored items still need popup
-            if (!p.flavors || p.flavors.length === 0) {
+            if ((!p.flavors || !p.flavors.length) && fitsCatalogStock(p, "Стандарт", 1)) {
                 var existing = window.cart.find(function (i) { return i.id === p.id && i.flavor === "Стандарт"; });
                 if (existing) existing.quantity += 1;
                 else window.cart.push({ id: p.id, name: p.name, price: p.price, flavor: "Стандарт", quantity: 1 });
@@ -2740,10 +2781,10 @@ window.renderWishlistPage = function () {
         row.className = "wishlist-item";
         const imgSrc = _productImage(p);
         const letter = p.name.charAt(0).toUpperCase();
-        const dropped = (snaps[id] != null && p.price < snaps[id]);
+        const dropped = (p.price > 0 && snaps[id] != null && p.price < snaps[id]);
         const priceHtml = dropped
-            ? `<div class="wi-price"><span class="wi-old">${fmt(snaps[id])} ₽</span> <span class="wi-new">${fmt(p.price)} ₽</span> <span class="wi-drop">🔻 −${fmt(snaps[id] - p.price)}</span></div>`
-            : `<div class="wi-price">${fmt(p.price)} ₽</div>`;
+            ? `<div class="wi-price"><span class="wi-old">${fmt(snaps[id])} ₽</span> <span class="wi-new">${catalogPrice(p)}</span> <span class="wi-drop">🔻 −${fmt(snaps[id] - p.price)}</span></div>`
+            : `<div class="wi-price">${catalogPrice(p)}</div>`;
         row.innerHTML = `
             <div class="wi-img">${imgSrc ? `<img src="${imgSrc}" class="${p.image ? "" : "category-art"}" alt="${escHtml(p.name)}" loading="lazy" decoding="async" onerror="this.parentElement.innerText='${letter}'">` : letter}</div>
             <div class="wi-info">
